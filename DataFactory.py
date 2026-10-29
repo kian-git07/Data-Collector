@@ -21,7 +21,15 @@ class Data(DataExtract):
         with ZipFile(file_path) as zip:
             zip.extractall(path=dest_path)
 
-    def getData(self, file_path: str, dest_path: str) -> pd.DataFrame:
+    def getDataframe(self, file_path: Path) -> pd.DataFrame:
+        match file_path.suffix:
+            case ".csv":
+                return pd.read_csv(file_path)
+
+            case _:
+                raise ValueError(f"The file suffix {file_path.suffix} is not supported")
+
+    def getDataZip(self, file_path: str, dest_path: str) -> list[pd.DataFrame]:
         f_path = Path(file_path)
         d_path = Path(dest_path)
 
@@ -32,13 +40,11 @@ class Data(DataExtract):
             case _:
                 raise ValueError(f"The file suffix {f_path.suffix} is not supported")
 
+        df = []
         for file in Path(d_path).iterdir():
-            match file.suffix:
-                case ".csv":
-                    return pd.read_csv(file)
+            df.append(self.getDataframe(file))
 
-                case _:
-                    raise ValueError(f"The file suffix {file.suffix} is not supported")
-
-        df = pd.DataFrame()
         return df
+
+    def getDataFile(self, data_path: str) -> pd.DataFrame:
+        return self.getDataframe(Path(data_path))
