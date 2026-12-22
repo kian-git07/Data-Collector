@@ -2,9 +2,25 @@ from pathlib import Path
 from zipfile import ZipFile, is_zipfile
 import pandas as pd
 import sys
+import kagglehub
+from kagglehub import KaggleDatasetAdapter
 
 
 class DataExtract:
+    """
+    Class for extracting data from different file packages
+    For the program to work, ensure that this script is in the
+    same folder as the directories meant to be extracted.
+
+    As in:
+    |
+    |___ DataFactor.py
+    |____/Data/
+    |_______zip1.zip
+    |_______zip2.zip
+    |____/Process/
+    """
+
     # ----------------------- Public ------------------------------#
 
     def getCWD(self) -> str:
@@ -14,6 +30,10 @@ class DataExtract:
     def extract(
         self, directory_path: str, destination_path: str
     ) -> dict[str, pd.DataFrame]:
+        """
+        Extracts the given directory into to the given destination path.
+        Note, the data must be in the same folder as the provided script
+        """
         d = {}
         for folder in Path(directory_path).iterdir():
             self.__unzip(folder, destination_path)
@@ -22,6 +42,10 @@ class DataExtract:
             d[file] = self.__extract_file(file)
         return d
 
+    @staticmethod
+    def extract_format() -> str:
+        return "python DataFactory.py 'from_folder' 'to_fodler'"
+
     # ----------------------- Private ------------------------------#
 
     def __unzip(self, zip_path: str, destination_path: str):
@@ -29,7 +53,7 @@ class DataExtract:
             with ZipFile(zip_path, "r") as zip_ref:
                 zip_ref.extractall(path=destination_path)
         else:
-            raise ValueError("File is not a zip")
+            raise ValueError(f"{zip_path} is not a valid zipfile")
 
     def __extract_file(self, file_path: str) -> dict[str, pd.DataFrame]:
         d = {}
@@ -51,20 +75,48 @@ class DataExtract:
         return df
 
 
+class DataCleaner:
+    # ----------------------- Public ------------------------------#
+
+    @staticmethod
+    def convert(format: str, dir_path: str) -> None: ...
+
+    # ----------------------- Private ------------------------------#
+    def convert_to_json() -> None: ...
+    def convert_to_excel() -> None: ...
+
+
+class DataDownloader:
+    # ----------------------- Public ------------------------------#
+
+    @staticmethod
+    def download(path: str) -> pd.DataFrame:
+        df = kagglehub.dataset_load(
+            KaggleDatasetAdapter.PANDAS,
+            path,
+        )
+        return df
+
+    # ----------------------- Private ------------------------------#
+
+
 def main():
     """Main function for the script"""
 
     script_dir = Path(__file__).resolve().parent
     from_folder = script_dir / sys.argv[1]
     dest_folder = script_dir / sys.argv[2]
+    store_folder = script_dir / sys.arv[3]
 
     if not Path(from_folder).exists():
+        DataExtract.extract_format()
         raise ValueError("Provided from folder DNE")
+
     if not Path(dest_folder).exists():
+        DataExtract.extract_format()
         raise ValueError("Provided to folder DNE")
 
     factory = DataExtract()
-
     factory.extract(from_folder, dest_folder)
 
 
