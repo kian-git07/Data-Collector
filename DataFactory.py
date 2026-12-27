@@ -1,9 +1,28 @@
 from pathlib import Path
 from zipfile import ZipFile, is_zipfile
+from kagglehub import KaggleDatasetAdapter
 import pandas as pd
 import sys
 import kagglehub
-from kagglehub import KaggleDatasetAdapter
+from abc import ABC, abstractmethod
+
+
+class readAble(ABC):
+    def __init__(self, path: str | Path):
+        self._path = path
+
+    @abstractmethod
+    def read_file(self, read_path: str) -> pd.DataFrame: ...
+
+
+class csvFile(readAble):
+    def read_file(self) -> pd.DataFrame:
+        return pd.read_csv(self._path)
+
+
+class excelFile(readAble):
+    def read_file(self) -> pd.DataFrame:
+        return pd.read_excel(self._path)
 
 
 class DataExtract:
@@ -27,52 +46,45 @@ class DataExtract:
         """Returns the current working directory"""
         return Path.cwd()
 
-    def extract(
-        self, directory_path: str, destination_path: str
-    ) -> dict[str, pd.DataFrame]:
-        """
-        Extracts the given directory into to the given destination path.
-        Note, the data must be in the same folder as the provided script
-        """
-        d = {}
-        for folder in Path(directory_path).iterdir():
-            self.__unzip(folder, destination_path)
+    def extract(self, directory_path: str, destination_path: str) -> None:
+        for item in Path(directory_path).iterdir():
+            if item.is_dir():
+                self.extract(item, destination_path)
+            elif is_zipfile(item):
+                self.__unzip(item, destination_path)
 
-        for file in Path(destination_path).iterdir():
-            d[file] = self.__extract_file(file)
-        return d
+    # ---------------------- Private -------------------------------#
 
-    @staticmethod
-    def extract_format() -> str:
-        return "python DataFactory.py 'from_folder' 'to_fodler'"
-
-    # ----------------------- Private ------------------------------#
-
-    def __unzip(self, zip_path: str, destination_path: str):
+    def __unzip(self, zip_path: str, destination_path: str) -> None:
         if is_zipfile(zip_path):
             with ZipFile(zip_path, "r") as zip_ref:
                 zip_ref.extractall(path=destination_path)
         else:
             raise ValueError(f"{zip_path} is not a valid zipfile")
 
-    def __extract_file(self, file_path: str) -> dict[str, pd.DataFrame]:
-        d = {}
-        file = Path(file_path)
 
-        match Path(file).suffix:
-            case ".csv":
-                d[file] = self.__csv_to_frame(file)
-            case ".exl":
-                d[file] = self.__excel_to_frame(file)
+class DataReader:
+    # ----------------------- Public ------------------------------#
+
+    def read(self, read_path, d: dict[str, pd.DataFrame]) -> None:
+        for item in Path(read_path).iterdir():
+            if item.is_dir():
+                self.read(item, d)
+            else:
+                reader = self.__getReader(item)
+                d[Path(read_path).name] = reader.read_file()
         return d
 
-    def __csv_to_frame(self, file_path: str) -> pd.DataFrame:
-        df = pd.read_csv(file_path)
-        return df
+    # ----------------------- Private ------------------------------#
 
-    def __excel_to_frame(self, file_path: str) -> pd.DataFrame:
-        df = pd.read_excel(file_path)
-        return df
+    def __getReader(self, read_path: str) -> readAble:
+        match Path(read_path).suffix.lower():
+            case ".csv":
+                return csvFile(read_path)
+            case ".xlsx" | ".xls":
+                return excelFile(read_path)
+            case _:
+                raise ValueError(f"Unsupported file format : {read_path}")
 
 
 class DataCleaner:
@@ -88,13 +100,16 @@ class DataCleaner:
 
 class DataDownloader:
     # ----------------------- Public ------------------------------#
-
     @staticmethod
-    def download(path: str) -> pd.DataFrame:
-        df = kagglehub.dataset_load(
-            KaggleDatasetAdapter.PANDAS,
-            path,
-        )
+    def download(
+        paths_file: str = Path(__file__).parent / "Download.txt",
+    ) -> pd.DataFrame:
+        with open(paths_file) as f:
+            for path in f:
+                df = kagglehub.dataset_load(
+                    KaggleDatasetAdapter.PANDAS,
+                    path.strip("\n"),  # removes unwanted newlines
+                )
         return df
 
     # ----------------------- Private ------------------------------#
@@ -106,7 +121,7 @@ def main():
     script_dir = Path(__file__).resolve().parent
     from_folder = script_dir / sys.argv[1]
     dest_folder = script_dir / sys.argv[2]
-    store_folder = script_dir / sys.arv[3]
+    # store_folder = script_dir / sys.arv[3]
 
     if not Path(from_folder).exists():
         DataExtract.extract_format()
