@@ -87,15 +87,19 @@ class DataReader:
                 raise ValueError(f"Unsupported file format : {read_path}")
 
 
-class DataCleaner:
+class DataSave:
     # ----------------------- Public ------------------------------#
+    def __init__(self, format: str, dir_path: str, d: pd.DataFrame):
+        self.__format = format
+        self.__dir_path = dir_path
+        self.__d = d
 
-    @staticmethod
-    def convert(format: str, dir_path: str) -> None: ...
+    def convert(self) -> None: ...
 
     # ----------------------- Private ------------------------------#
-    def convert_to_json() -> None: ...
-    def convert_to_excel() -> None: ...
+
+    def convert_to_json(self) -> None: ...
+    def convert_to_excel(self) -> None: ...
 
 
 class DataDownloader:
@@ -115,8 +119,10 @@ class DataDownloader:
     # ----------------------- Private ------------------------------#
 
 
+"""
+                Sample main
 def main():
-    """Main function for the script"""
+    '''Main function for the script'''
 
     script_dir = Path(__file__).resolve().parent
     from_folder = script_dir / sys.argv[1]
@@ -127,13 +133,6 @@ def main():
         DataExtract.extract_format()
         raise ValueError("Provided from folder DNE")
 
-    if not Path(dest_folder).exists():
-        DataExtract.extract_format()
-        raise ValueError("Provided to folder DNE")
-
     factory = DataExtract()
     factory.extract(from_folder, dest_folder)
-
-
-if __name__ == "__main__":
-    main()
+"""
