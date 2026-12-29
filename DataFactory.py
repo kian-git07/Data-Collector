@@ -2,7 +2,6 @@ from pathlib import Path
 from zipfile import ZipFile, is_zipfile
 from kagglehub import KaggleDatasetAdapter
 import pandas as pd
-import sys
 import kagglehub
 from abc import ABC, abstractmethod
 
