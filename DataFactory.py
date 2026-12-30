@@ -64,18 +64,19 @@ class DataExtract:
 
 class DataReader:
     # ----------------------- Public ------------------------------#
-
-    def read(self, read_path, d: dict[str, pd.DataFrame]) -> None:
+    @staticmethod
+    def read(read_path, d: dict[str, pd.DataFrame]) -> None:
         for item in Path(read_path).iterdir():
             if item.is_dir():
-                self.read(item, d)
+                DataReader.read(item, d)
             else:
-                reader = self.__getReader(item)
+                reader = DataReader.__getReader(item)
                 d[Path(read_path).name] = reader.read_file()
         return d
 
     # ----------------------- Private ------------------------------#
 
+    @staticmethod
     def __getReader(self, read_path: str) -> readAble:
         match Path(read_path).suffix.lower():
             case ".csv":
@@ -107,18 +108,19 @@ class DataSave:
 
 class DataDownloader:
     # ----------------------- Public ------------------------------#
+    @staticmethod
     def download(
-        self,
         paths_file: str = Path(__file__).parent / "Download.txt",
         type: str = "Kaggle",
     ) -> pd.DataFrame:
         match type.lower():
             case "kaggle":
-                return self.__kaggle_down(paths_file)
+                return DataDownloader.__kaggle_down(paths_file)
 
     # ----------------------- Private ------------------------------#
 
-    def __kaggle_down(self, paths_file: str) -> pd.DataFrame:
+    @staticmethod
+    def __kaggle_down(paths_file: str) -> pd.DataFrame:
         with open(paths_file) as f:
             for path in f:
                 df = kagglehub.dataset_load(
@@ -126,22 +128,3 @@ class DataDownloader:
                     path.strip("\n"),  # removes unwanted newlines
                 )
         return df
-
-
-"""
-                Sample main
-def main():
-    '''Main function for the script'''
-
-    script_dir = Path(__file__).resolve().parent
-    from_folder = script_dir / sys.argv[1]
-    dest_folder = script_dir / sys.argv[2]
-    # store_folder = script_dir / sys.arv[3]
-
-    if not Path(from_folder).exists():
-        DataExtract.extract_format()
-        raise ValueError("Provided from folder DNE")
-
-    factory = DataExtract()
-    factory.extract(from_folder, dest_folder)
-"""
