@@ -92,13 +92,17 @@ class DataSave:
         self.__format = format
         self.__dir_path = dir_path
         self.__d = d
-
-    def convert(self) -> None: ...
+        self.convert()
 
     # ----------------------- Private ------------------------------#
 
-    def convert_to_json(self) -> None: ...
-    def convert_to_excel(self) -> None: ...
+    def convert(self) -> None:
+        if self.__format == "csv":
+            self.__d.to_csv(self.__dir_path, index=False)
+        elif self.__format == "excel":
+            self.__d.to_excel(self.__dir_path, index=False)
+        elif self.__format == "json":
+            self.__d.to_json(self.__dir_path, index=False)
 
 
 class DataDownloader:
