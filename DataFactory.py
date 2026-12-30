@@ -107,10 +107,18 @@ class DataSave:
 
 class DataDownloader:
     # ----------------------- Public ------------------------------#
-    @staticmethod
     def download(
+        self,
         paths_file: str = Path(__file__).parent / "Download.txt",
+        type: str = "Kaggle",
     ) -> pd.DataFrame:
+        match type.lower():
+            case "kaggle":
+                return self.__kaggle_down(paths_file)
+
+    # ----------------------- Private ------------------------------#
+
+    def __kaggle_down(self, paths_file: str) -> pd.DataFrame:
         with open(paths_file) as f:
             for path in f:
                 df = kagglehub.dataset_load(
@@ -118,8 +126,6 @@ class DataDownloader:
                     path.strip("\n"),  # removes unwanted newlines
                 )
         return df
-
-    # ----------------------- Private ------------------------------#
 
 
 """
